@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Chi tiết đơn hàng – Nhóm 46 Shop</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet" />
+  <link href="/css/style.css" rel="stylesheet" />
+</head>
+<body class="buyer-body">
+  <header class="shop-header">
+    <div class="shop-header-top">
+      <div class="shop-header-top-inner">
+        <span>Nhóm 46 – Giao diện người mua</span>
+        <div class="shop-top-links">
+          <a class="shop-top-link" href="/">Trang chủ</a>
+          <a class="shop-top-link" href="/search/image">Tìm bằng ảnh</a>
+          <a class="shop-top-link" href="/user/profile">Hồ sơ</a>
+          <a class="shop-top-link" href="/login">Đăng nhập</a>
+          <a class="shop-top-link" href="/admin/products">Quản trị</a>
+        </div>
+      </div>
+    </div>
+
+    <div class="shop-header-main">
+      <a class="shop-brand-logo" href="/">NHÓM 46 SHOP</a>
+
+      <form class="shop-search-form" onsubmit="onOrderDetailSearchSubmit(event)">
+        <input
+          id="topSearchInput"
+          type="search"
+          class="shop-search-input"
+          placeholder="Tìm sản phẩm hoặc mã loại (vd: t_shirt, pants, shirt)..."
+        />
+        <button type="submit" class="shop-search-btn">Tìm kiếm</button>
+      </form>
+
+      <a class="shop-cart-link" href="/cart">
+        Giỏ hàng (<span data-cart-count>0</span>)
+      </a>
+    </div>
+  </header>
+
+  <main class="container py-4">
+    <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
+      <h1 class="h5 fw-bold text-dark mb-0">Chi tiết đơn hàng</h1>
+      <div class="d-flex gap-2">
+        <a href="/user/profile" class="btn btn-sm btn-outline-primary">&larr; Về hồ sơ</a>
+        <a href="/" class="btn btn-sm btn-outline-secondary">Trang chủ</a>
+      </div>
+    </div>
+
+    <div id="orderDetailAlertBox"></div>
+
+    <section id="orderDetailCard" class="shop-section-card"></section>
+  </main>
+
+  <footer class="shop-footer">
+    <div class="shop-footer-inner">
+      <div>
+        <strong class="text-dark d-block mb-1">Nhóm 46 Shop</strong>
+        <span>Hỗ trợ tìm kiếm &amp; gợi ý trang phục.</span>
+      </div>
+      <div>
+        <strong class="text-dark d-block mb-1">Quy định ảnh tải lên</strong>
+        <span>Định dạng: JPG, PNG, WEBP · Dung lượng tối đa: 5MB.</span>
+      </div>
+    </div>
+  </footer>
+  <script src="/js/site.js"></script>
+  <script>
+    function showOrderDetailMessage(type, text) {
+      showAlertIn("orderDetailAlertBox", type, text);
+    }
+
+    let currentOrder = null;
+
+    async function onCancelOrder() {
+      if (!currentOrder) return;
+      if (!window.confirm(`Bạn có chắc muốn hủy đơn hàng #${currentOrder.orderId}?`)) return;
+      try {
+        currentOrder = toUiOrder(await apiRequest("PUT", `/api/orders/${currentOrder.orderId}/cancel`));
+        renderOrderDetailPage();
+        showOrderDetailMessage("success", `Đã hủy đơn hàng #${currentOrder.orderId}.`);
+      } catch (e) {
+        showOrderDetailMessage("error", e.message);
+      }
+    }
+
+    async function onReorderItems() {
+      if (!currentOrder || currentOrder.items.length === 0) {
+        showOrderDetailMessage("error", "Không có mặt hàng nào để thêm lại vào giỏ.");
+        return;
+      }
+      let added = 0;
+      for (const item of currentOrder.items) {
+        const res = await addItemToCart(item.productId, item.quantity);
+        if (res.ok) added += 1;
+      }
+      const total = currentOrder.items.length;
+      if (added === total) {
+        showOrderDetailMessage("success", `Đã thêm ${added} sản phẩm từ đơn #${currentOrder.orderId} vào giỏ hàng.`);
+      } else if (added > 0) {
+        showOrderDetailMessage("error", `Chỉ thêm được ${added}/${total} sản phẩm (số còn lại có thể đã hết hàng hoặc vượt tồn kho).`);
+      } else {
+        showOrderDetailMessage("error", "Không thể thêm lại sản phẩm (có thể đã hết hàng hoặc vượt tồn kho).");
+      }
+    }
+
+    function renderOrderDetailPage() {
+      const cardEl = document.getElementById("orderDetailCard");
+      const o = currentOrder;
+      if (!o) {
+        cardEl.innerHTML = `
+          <div class="text-center py-4">
+            <p class="text-secondary mb-3">Không tìm thấy đơn hàng.</p>
+            <a href="/" class="btn btn-sm btn-outline-primary">Về trang chủ</a>
+          </div>`;
+        return;
+      }
+      const cancelBtn =
+        o.status === "PENDING"
+          ? `<button type="button" id="cancelOrderBtn" class="btn btn-sm btn-outline-danger">Hủy đơn</button>`
+          : "";
+      const rows = o.items
+        .map((item) => {
+          const name = escapeSiteHtml(item.productName);
+          return `
+            <tr>
+              <td>
+                <div class="d-flex align-items-center gap-3">
+                  <img src="${escapeSiteHtml(item.imageUrl || tv2FallbackImg)}" alt="${name}" class="rounded border"
+                    style="width: 48px; height: 60px; object-fit: cover; background: #eef6fc;" />
+                  <div>
+                    <a href="/product-detail?id=${encodeURIComponent(item.productId ?? "")}" class="fw-semibold text-dark text-decoration-none d-block">${name}</a>
+                    <div class="small text-secondary">
+                      Loại: ${escapeSiteHtml(getCategoryViName(item.categoryCode))} (<code>${escapeSiteHtml(item.categoryCode || "n/a")}</code>) · Màu: ${escapeSiteHtml(item.dominantColor || "n/a")}
+                    </div>
+                  </div>
+                </div>
+              </td>
+              <td>${formatCurrencyVnd(item.price)}</td>
+              <td>${item.quantity}</td>
+              <td class="fw-semibold text-dark">${formatCurrencyVnd(item.price * item.quantity)}</td>
+            </tr>`;
+        })
+        .join("");
+
+      cardEl.innerHTML = `
+        <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 border-bottom pb-3 mb-3">
+          <div>
+            <h2 class="h6 fw-bold text-dark mb-1">Mã đơn hàng: #${escapeSiteHtml(o.orderId)}</h2>
+            <div class="small text-secondary">Ngày tạo: ${escapeSiteHtml(o.createdAt)}</div>
+          </div>
+          <span class="product-tag-item">Trạng thái: <strong>${escapeSiteHtml(o.status)}</strong></span>
+        </div>
+        <div class="row g-3 small mb-4">
+          <div class="col-md-6">
+            <div class="fw-semibold text-dark mb-1">Thông tin người nhận</div>
+            <div>Họ tên: <strong>${escapeSiteHtml(o.receiverName || "n/a")}</strong></div>
+            <div>Số điện thoại: <strong>${escapeSiteHtml(o.receiverPhone || "n/a")}</strong></div>
+            <div>Địa chỉ: <strong>${escapeSiteHtml(o.receiverAddress || "n/a")}</strong></div>
+          </div>
+          <div class="col-md-6">
+            <div class="fw-semibold text-dark mb-1">Thanh toán &amp; ghi chú</div>
+            <div>Phương thức: <strong>${escapeSiteHtml(o.paymentMethod)}</strong></div>
+            <div>Ghi chú: ${escapeSiteHtml(o.note || "Không có")}</div>
+          </div>
+        </div>
+        <div class="table-responsive mb-3">
+          <table class="table table-hover align-middle small mb-0">
+            <thead class="table-light"><tr><th>Sản phẩm</th><th>Đơn giá</th><th>Số lượng</th><th>Thành tiền</th></tr></thead>
+            <tbody>${rows || '<tr><td colspan="4" class="text-center text-secondary py-3">Không có sản phẩm.</td></tr>'}</tbody>
+          </table>
+        </div>
+        <div class="d-flex flex-wrap align-items-center justify-content-between gap-3 border-top pt-3">
+          <div class="d-flex flex-wrap gap-2">
+            <button type="button" id="reorderBtn" class="btn btn-sm btn-primary fw-semibold">Đặt lại các sản phẩm này</button>
+            ${cancelBtn}
+          </div>
+          <div class="fs-6">
+            <span class="text-secondary me-2">Tổng cộng:</span>
+            <strong class="product-card-price fs-5">${formatCurrencyVnd(o.totalAmount)}</strong>
+          </div>
+        </div>`;
+      document.getElementById("reorderBtn").addEventListener("click", onReorderItems);
+      const cancel = document.getElementById("cancelOrderBtn");
+      if (cancel) cancel.addEventListener("click", onCancelOrder);
+    }
+
+    tv2Ready.then(async () => {
+      if (!tv2State.user) {
+        window.location.href = "/login";
+        return;
+      }
+      const requestedId = new URLSearchParams(window.location.search).get("orderId");
+      try {
+        if (requestedId) {
+          currentOrder = toUiOrder(await apiRequest("GET", `/api/orders/${encodeURIComponent(requestedId)}`));
+        } else {
+          const list = await apiRequest("GET", "/api/orders");
+          currentOrder = list.length ? toUiOrder(list[0]) : null;
+        }
+      } catch (e) {
+        currentOrder = null;
+        showOrderDetailMessage("error", e.message);
+      }
+      renderOrderDetailPage();
+    });
+  </script>
+</body>
+</html>

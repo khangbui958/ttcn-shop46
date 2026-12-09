@@ -1,0 +1,14 @@
+path: /content/drive/MyDrive/nhom46/p2
+train: train/images
+val: valid/images
+test: test/images
+
+nc: 4
+names: ['jacket', 'pants', 'shirt', 't_shirt']
+
+roboflow:
+  workspace: ts-workspace-jkoog
+  project: nhan-dien-trang-phuc-thoi-trang
+  version: 1
+  license: Private
+  url: https://app.roboflow.com/ts-workspace-jkoog/nhan-dien-trang-phuc-thoi-trang/1

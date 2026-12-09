@@ -1,0 +1,14 @@
+  # Nhóm 46 - data.yaml (đặt tại dataset/data.yaml)
+  # 4 class chuẩn theo "Quy tắc thống nhất class & gán nhãn dataset - Nhóm 46".
+  # KHÔNG đổi thứ tự/ID. Muốn đổi phải báo cả nhóm.
+
+path: C:/PROJECT/nhom46-ecommerce-a/dataset/splits
+train: train/images
+val: val/images
+test: test/images
+
+names:
+  0: jacket
+  1: pants
+  2: shirt
+  3: t_shirt

@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Thử API – Thành viên 1</title>
+<style>
+  body{font-family:system-ui,sans-serif;max-width:1000px;margin:20px auto;padding:0 16px}
+  fieldset{margin:12px 0;padding:10px 14px;border:1px solid #bbb;border-radius:8px}
+  legend{font-weight:600}
+  input,select,button{padding:7px;font-size:14px;margin:3px 3px 3px 0}
+  button{cursor:pointer}
+  pre{background:#111;color:#9f9;padding:12px;border-radius:8px;overflow:auto;min-height:120px;white-space:pre-wrap}
+</style>
+</head>
+<body>
+<h2>Thử API đăng nhập, giỏ hàng, đặt hàng</h2>
+<p>Admin mặc định: <b>admin@shop.com</b> / <b>admin123</b>. Trang này chỉ để Thành viên 1 kiểm tra backend.</p>
+
+<fieldset><legend>1. Đăng ký</legend>
+  <input id="r_name" placeholder="Họ tên"><input id="r_email" placeholder="Email"><input id="r_pass" type="password" placeholder="Mật khẩu (≥6)">
+  <input id="r_phone" placeholder="SĐT"><input id="r_addr" placeholder="Địa chỉ">
+  <button onclick="register()">Đăng ký</button>
+</fieldset>
+
+<fieldset><legend>2. Đăng nhập</legend>
+  <input id="l_email" placeholder="Email"><input id="l_pass" type="password" placeholder="Mật khẩu">
+  <button onclick="login()">Đăng nhập</button>
+  <button onclick="call('GET','/api/auth/me')">Tôi là ai?</button>
+  <button onclick="call('POST','/api/auth/logout')">Đăng xuất</button>
+</fieldset>
+
+<fieldset><legend>3. Giỏ hàng</legend>
+  <input id="c_pid" type="number" placeholder="productId" style="width:110px"><input id="c_qty" type="number" value="1" style="width:70px">
+  <button onclick="addCart()">Thêm vào giỏ</button>
+  <button onclick="call('GET','/api/cart')">Xem giỏ</button><br>
+  <input id="c_item" type="number" placeholder="id mục giỏ" style="width:110px"><input id="c_newqty" type="number" value="1" style="width:70px">
+  <button onclick="updCart()">Đổi số lượng</button>
+  <button onclick="call('DELETE','/api/cart/items/'+v('c_item'))">Xóa mục</button>
+  <button onclick="call('DELETE','/api/cart')">Xóa cả giỏ</button>
+</fieldset>
+
+<fieldset><legend>4. Đặt hàng</legend>
+  <input id="o_name" placeholder="Người nhận"><input id="o_phone" placeholder="SĐT"><input id="o_addr" placeholder="Địa chỉ giao hàng" style="width:260px">
+  <button onclick="checkout()">Đặt hàng</button>
+  <button onclick="call('GET','/api/orders')">Đơn của tôi</button>
+</fieldset>
+
+<fieldset><legend>5. Admin</legend>
+  <button onclick="call('GET','/api/admin/orders')">Tất cả đơn hàng</button>
+  <input id="a_id" type="number" placeholder="id đơn" style="width:90px">
+  <select id="a_status"><option>CONFIRMED</option><option>SHIPPING</option><option>DONE</option><option>CANCELLED</option></select>
+  <button onclick="setStatus()">Đổi trạng thái</button>
+</fieldset>
+
+<pre id="out">Kết quả sẽ hiện ở đây...</pre>
+
+<script>
+const out = document.getElementById('out');
+const v = id => document.getElementById(id).value;
+async function call(method, url, body){
+  try {
+    const res = await fetch(url, {method, headers: body ? {'Content-Type':'application/json'} : {}, body: body ? JSON.stringify(body) : undefined});
+    const text = await res.text();
+    let pretty = text;
+    try { pretty = JSON.stringify(JSON.parse(text), null, 2); } catch(e) {}
+    out.textContent = method + ' ' + url + '  →  ' + res.status + '\n\n' + (pretty || '(không có nội dung)');
+  } catch(e) { out.textContent = 'Lỗi kết nối: ' + e; }
+}
+const register = () => call('POST','/api/auth/register',{fullName:v('r_name'),email:v('r_email'),password:v('r_pass'),phone:v('r_phone'),address:v('r_addr')});
+const login = () => call('POST','/api/auth/login',{email:v('l_email'),password:v('l_pass')});
+const addCart = () => call('POST','/api/cart/items',{productId:Number(v('c_pid')),quantity:Number(v('c_qty'))});
+const updCart = () => call('PUT','/api/cart/items/'+v('c_item'),{quantity:Number(v('c_newqty'))});
+const checkout = () => call('POST','/api/orders',{receiverName:v('o_name'),phone:v('o_phone'),shippingAddress:v('o_addr')});
+const setStatus = () => call('PUT','/api/admin/orders/'+v('a_id')+'/status',{status:v('a_status')});
+</script>
+</body>
+</html>

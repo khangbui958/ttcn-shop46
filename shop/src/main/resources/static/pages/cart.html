@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Giỏ hàng – Nhóm 46 Shop</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet" />
+  <link href="/css/style.css" rel="stylesheet" />
+</head>
+<body class="buyer-body">
+  <header class="shop-header">
+    <div class="shop-header-top">
+      <div class="shop-header-top-inner">
+        <span>Nhóm 46 – Giao diện người mua</span>
+        <div class="shop-top-links">
+          <a class="shop-top-link" href="/">Trang chủ</a>
+          <a class="shop-top-link" href="/search/image">Tìm bằng ảnh</a>
+          <a class="shop-top-link" href="/login">Tài khoản</a>
+          <a class="shop-top-link" href="/admin/products">Quản trị</a>
+        </div>
+      </div>
+    </div>
+
+    <div class="shop-header-main">
+      <a class="shop-brand-logo" href="/">NHÓM 46 SHOP</a>
+
+      <form class="shop-search-form" onsubmit="onCartSearchSubmit(event)">
+        <input
+          id="topSearchInput"
+          type="search"
+          class="shop-search-input"
+          placeholder="Tìm sản phẩm hoặc mã loại (vd: t_shirt, pants, shirt)..."
+        />
+        <button type="submit" class="shop-search-btn">Tìm kiếm</button>
+      </form>
+
+      <a class="shop-cart-link is-active" href="/cart">
+        Giỏ hàng (<span data-cart-count>0</span>)
+      </a>
+    </div>
+  </header>
+
+  <main class="container py-4">
+    <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
+      <h1 class="h5 fw-bold text-dark mb-0">Giỏ hàng của bạn</h1>
+      <a href="/" class="btn btn-sm btn-outline-primary">&larr; Tiếp tục mua sắm</a>
+    </div>
+
+    <div id="cartAlertBox"></div>
+
+    <div class="row g-4 align-items-start">
+      <div class="col-lg-8">
+        <section class="shop-section-card">
+          <h2 class="shop-section-title">Danh sách sản phẩm trong giỏ</h2>
+          <div id="cartItemsContainer"></div>
+        </section>
+      </div>
+
+      <div class="col-lg-4">
+        <section class="shop-section-card">
+          <h2 class="shop-section-title">Tóm tắt đơn hàng</h2>
+          <div class="d-flex justify-content-between small text-secondary mb-2">
+            <span>Tổng số lượng:</span>
+            <strong id="cartTotalQty" class="text-dark">0</strong>
+          </div>
+          <div class="d-flex justify-content-between align-items-center border-top pt-3 mb-3">
+            <span class="fw-semibold">Tạm tính:</span>
+            <strong id="cartTotalAmount" class="product-card-price fs-5">0 đ</strong>
+          </div>
+
+          <div class="d-grid gap-2">
+            <button type="button" class="btn btn-primary fw-semibold" onclick="onCheckoutSample()">
+              Đặt hàng
+            </button>
+            <button type="button" class="btn btn-outline-danger btn-sm" onclick="onClearCart()">
+              Xóa toàn bộ giỏ hàng
+            </button>
+          </div>
+        </section>
+      </div>
+    </div>
+  </main>
+
+  <footer class="shop-footer">
+    <div class="shop-footer-inner">
+      <div>
+        <strong class="text-dark d-block mb-1">Nhóm 46 Shop</strong>
+        <span>Hỗ trợ tìm kiếm &amp; gợi ý trang phục.</span>
+      </div>
+      <div>
+        <strong class="text-dark d-block mb-1">Quy định ảnh tải lên</strong>
+        <span>Định dạng: JPG, PNG, WEBP · Dung lượng tối đa: 5MB.</span>
+      </div>
+    </div>
+  </footer>
+  <script src="/js/site.js"></script>
+  <script>
+    function showCartMessage(type, text) {
+      showAlertIn("cartAlertBox", type, text);
+    }
+
+    function renderCartPage() {
+      const container = document.getElementById("cartItemsContainer");
+      const qtyEl = document.getElementById("cartTotalQty");
+      const amountEl = document.getElementById("cartTotalAmount");
+
+      if (!tv2State.user) {
+        qtyEl.textContent = "0";
+        amountEl.textContent = formatCurrencyVnd(0);
+        container.innerHTML = `
+          <div class="text-center py-4">
+            <p class="text-secondary mb-3">Vui lòng đăng nhập để xem và mua hàng trong giỏ.</p>
+            <a href="/login" class="btn btn-sm btn-primary">Đăng nhập</a>
+          </div>`;
+        return;
+      }
+
+      const cart = loadCart();
+      const totalQty = cart.reduce((sum, item) => sum + Number(item.quantity || 0), 0);
+      const totalAmount = cart.reduce((sum, item) => sum + item.price * item.quantity, 0);
+      qtyEl.textContent = String(totalQty);
+      amountEl.textContent = formatCurrencyVnd(totalAmount);
+
+      if (cart.length === 0) {
+        container.innerHTML = `
+          <div class="text-center py-4">
+            <p class="text-secondary mb-3">Giỏ hàng hiện đang trống.</p>
+            <a href="/" class="btn btn-sm btn-primary">Khám phá sản phẩm</a>
+          </div>`;
+        return;
+      }
+
+      container.innerHTML = cart
+        .map((item) => {
+          const lineTotal = item.price * item.quantity;
+          const name = escapeSiteHtml(item.productName);
+          return `
+            <div class="d-flex flex-wrap align-items-center justify-content-between gap-3 border-bottom pb-3 mb-3">
+              <div class="d-flex align-items-center gap-3" style="min-width: 220px; flex: 1;">
+                <img src="${escapeSiteHtml(item.imageUrl || tv2FallbackImg)}" alt="${name}" class="rounded border"
+                  style="width: 72px; height: 88px; object-fit: cover; background: #eef6fc;" />
+                <div>
+                  <a href="/product-detail?id=${encodeURIComponent(item.productId)}" class="fw-semibold text-decoration-none text-dark d-block">${name}</a>
+                  <div class="small text-secondary">
+                    Loại: ${escapeSiteHtml(getCategoryViName(item.categoryCode))} · Màu: ${escapeSiteHtml(item.dominantColor || "n/a")}
+                  </div>
+                  <div class="small fw-semibold text-primary mt-1">${formatCurrencyVnd(item.price)} / sp</div>
+                </div>
+              </div>
+              <div class="d-flex align-items-center gap-2">
+                <button type="button" class="btn btn-sm btn-outline-secondary" onclick="onChangeCartQty(${item.id}, ${item.quantity - 1})">-</button>
+                <span class="px-2 fw-semibold">${item.quantity}</span>
+                <button type="button" class="btn btn-sm btn-outline-secondary" onclick="onChangeCartQty(${item.id}, ${item.quantity + 1})">+</button>
+              </div>
+              <div class="text-end" style="min-width: 110px;">
+                <div class="fw-bold text-dark">${formatCurrencyVnd(lineTotal)}</div>
+                <button type="button" class="btn btn-link btn-sm text-danger p-0 text-decoration-none" onclick="onRemoveCartItem(${item.id})">Xóa</button>
+              </div>
+            </div>`;
+        })
+        .join("");
+    }
+
+    async function onChangeCartQty(itemId, nextQty) {
+      try {
+        const cart =
+          nextQty <= 0
+            ? await apiRequest("DELETE", `/api/cart/items/${itemId}`)
+            : await apiRequest("PUT", `/api/cart/items/${itemId}`, { quantity: nextQty });
+        applyCart(cart);
+        renderCartPage();
+      } catch (e) {
+        showCartMessage("error", e.message);
+      }
+    }
+
+    async function onRemoveCartItem(itemId) {
+      try {
+        applyCart(await apiRequest("DELETE", `/api/cart/items/${itemId}`));
+        renderCartPage();
+        showCartMessage("success", "Đã xóa sản phẩm khỏi giỏ hàng.");
+      } catch (e) {
+        showCartMessage("error", e.message);
+      }
+    }
+
+    async function onClearCart() {
+      if (!tv2State.user) return;
+      try {
+        applyCart(await apiRequest("DELETE", "/api/cart"));
+        renderCartPage();
+        showCartMessage("success", "Đã xóa toàn bộ sản phẩm trong giỏ hàng.");
+      } catch (e) {
+        showCartMessage("error", e.message);
+      }
+    }
+
+    // Nút "Đặt hàng": sang trang điền thông tin giao hàng
+    function onCheckoutSample() {
+      if (!tv2State.user) {
+        showCartMessage("error", "Vui lòng đăng nhập trước khi đặt hàng.");
+        return;
+      }
+      if (loadCart().length === 0) {
+        showCartMessage("error", "Giỏ hàng trống, không thể đặt hàng.");
+        return;
+      }
+      window.location.href = "/checkout";
+    }
+
+    tv2Ready.then(renderCartPage);
+  </script>
+</body>
+</html>

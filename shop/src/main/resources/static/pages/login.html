@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Đăng nhập / Đăng ký – Nhóm 46 Shop</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet" />
+  <link href="/css/style.css" rel="stylesheet" />
+</head>
+<body class="buyer-body">
+  <header class="shop-header">
+    <div class="shop-header-top">
+      <div class="shop-header-top-inner">
+        <span>Nhóm 46 – Giao diện người mua</span>
+        <div class="shop-top-links">
+          <a class="shop-top-link" href="/">Trang chủ</a>
+          <a class="shop-top-link" href="/search/image">Tìm bằng ảnh</a>
+          <a class="shop-top-link fw-bold text-decoration-underline" href="/login">Tài khoản</a>
+          <a class="shop-top-link" href="/admin/products">Quản trị</a>
+        </div>
+      </div>
+    </div>
+
+    <div class="shop-header-main">
+      <a class="shop-brand-logo" href="/">NHÓM 46 SHOP</a>
+
+      <form class="shop-search-form" onsubmit="onLoginSearchSubmit(event)">
+        <input
+          id="topSearchInput"
+          type="search"
+          class="shop-search-input"
+          placeholder="Tìm sản phẩm hoặc mã loại (vd: t_shirt, pants, shirt)..."
+        />
+        <button type="submit" class="shop-search-btn">Tìm kiếm</button>
+      </form>
+
+      <a class="shop-cart-link" href="/cart">
+        Giỏ hàng (<span data-cart-count>0</span>)
+      </a>
+    </div>
+  </header>
+
+  <main class="container py-5">
+    <div class="row justify-content-center">
+      <div class="col-md-6 col-lg-5">
+        <div class="shop-section-card">
+          <div class="btn-group w-100 mb-4" role="group" aria-label="Chuyển đổi đăng nhập và đăng ký">
+            <button id="tabLoginBtn" type="button" class="btn btn-primary fw-semibold" onclick="switchAuthTab('login')">
+              Đăng nhập
+            </button>
+            <button id="tabRegisterBtn" type="button" class="btn btn-outline-primary fw-semibold" onclick="switchAuthTab('register')">
+              Đăng ký
+            </button>
+          </div>
+
+          <div id="authAlertBox"></div>
+
+          <form id="loginFormBox" onsubmit="onLoginFormSubmit(event)">
+            <h1 class="h5 fw-bold text-dark mb-3">Đăng nhập tài khoản</h1>
+
+            <div class="mb-3">
+              <label for="loginUsername" class="form-label small fw-semibold">Tên đăng nhập hoặc email</label>
+              <input
+                id="loginUsername"
+                type="text"
+                class="form-control"
+                placeholder="Nhập tên đăng nhập hoặc email..."
+                required
+              />
+            </div>
+
+            <div class="mb-3">
+              <label for="loginPassword" class="form-label small fw-semibold">Mật khẩu</label>
+              <input
+                id="loginPassword"
+                type="password"
+                class="form-control"
+                placeholder="Nhập mật khẩu..."
+                required
+              />
+            </div>
+
+            <div class="small text-secondary mb-3">
+              Chưa có tài khoản? Chuyển sang tab <strong>Đăng ký</strong>. Đăng nhập bằng <strong>email</strong> và mật khẩu.
+            </div>
+
+            <button type="submit" class="btn btn-primary w-100 fw-semibold">Đăng nhập</button>
+          </form>
+
+          <form id="registerFormBox" class="d-none" onsubmit="onRegisterFormSubmit(event)">
+            <h2 class="h5 fw-bold text-dark mb-3">Đăng ký tài khoản mới</h2>
+
+            <div class="mb-3">
+              <label for="registerFullName" class="form-label small fw-semibold">Họ và tên</label>
+              <input
+                id="registerFullName"
+                type="text"
+                class="form-control"
+                placeholder="Nhập họ tên..."
+                required
+              />
+            </div>
+
+            <div class="mb-3">
+              <label for="registerEmail" class="form-label small fw-semibold">Email</label>
+              <input
+                id="registerEmail"
+                type="email"
+                class="form-control"
+                placeholder="ten@example.com"
+                required
+              />
+            </div>
+
+            <div class="mb-3">
+              <label for="registerPassword" class="form-label small fw-semibold">Mật khẩu</label>
+              <input
+                id="registerPassword"
+                type="password"
+                class="form-control"
+                placeholder="Ít nhất 6 ký tự..."
+                minlength="6"
+                required
+              />
+            </div>
+
+            <div class="mb-3">
+              <label for="registerConfirmPassword" class="form-label small fw-semibold">Nhập lại mật khẩu</label>
+              <input
+                id="registerConfirmPassword"
+                type="password"
+                class="form-control"
+                placeholder="Nhập lại mật khẩu..."
+                minlength="6"
+                required
+              />
+            </div>
+
+            <button type="submit" class="btn btn-primary w-100 fw-semibold">Đăng ký</button>
+          </form>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <footer class="shop-footer">
+    <div class="shop-footer-inner">
+      <div>
+        <strong class="text-dark d-block mb-1">Nhóm 46 Shop</strong>
+        <span>Hỗ trợ tìm kiếm &amp; gợi ý trang phục.</span>
+      </div>
+      <div>
+        <strong class="text-dark d-block mb-1">Quy định ảnh tải lên</strong>
+        <span>Định dạng: JPG, PNG, WEBP · Dung lượng tối đa: 5MB.</span>
+      </div>
+    </div>
+  </footer>
+  <script src="/js/site.js"></script>
+  <script>
+    function showAuthMessage(type, text) {
+      showAlertIn("authAlertBox", type, text);
+    }
+
+    function switchAuthTab(mode) {
+      const loginForm = document.getElementById("loginFormBox");
+      const registerForm = document.getElementById("registerFormBox");
+      const tabLogin = document.getElementById("tabLoginBtn");
+      const tabRegister = document.getElementById("tabRegisterBtn");
+
+      document.getElementById("authAlertBox").innerHTML = "";
+
+      if (mode === "register") {
+        loginForm.classList.add("d-none");
+        registerForm.classList.remove("d-none");
+        tabRegister.className = "btn btn-primary fw-semibold";
+        tabLogin.className = "btn btn-outline-primary fw-semibold";
+      } else {
+        registerForm.classList.add("d-none");
+        loginForm.classList.remove("d-none");
+        tabLogin.className = "btn btn-primary fw-semibold";
+        tabRegister.className = "btn btn-outline-primary fw-semibold";
+      }
+    }
+
+    function goAfterLogin(user) {
+      const wantsAdmin = new URLSearchParams(window.location.search).get("redirect") === "admin";
+      window.location.href = isTv2AdminUser(user) && wantsAdmin ? "/admin/products" : "/";
+    }
+
+    async function onLoginFormSubmit(event) {
+      event.preventDefault();
+      const email = document.getElementById("loginUsername").value.trim().toLowerCase();
+      const password = document.getElementById("loginPassword").value;
+      if (!email || !password) {
+        showAuthMessage("error", "Vui lòng nhập đầy đủ email và mật khẩu.");
+        return;
+      }
+      try {
+        const user = toUiUser(await apiRequest("POST", "/api/auth/login", { email, password }));
+        goAfterLogin(user);
+      } catch (e) {
+        showAuthMessage("error", e.message);
+      }
+    }
+
+    async function onRegisterFormSubmit(event) {
+      event.preventDefault();
+      const fullName = document.getElementById("registerFullName").value.trim();
+      const email = document.getElementById("registerEmail").value.trim().toLowerCase();
+      const password = document.getElementById("registerPassword").value;
+      const confirmPass = document.getElementById("registerConfirmPassword").value;
+      if (!fullName || !email) {
+        showAuthMessage("error", "Vui lòng nhập đầy đủ họ tên và email.");
+        return;
+      }
+      if (password.length < 6) {
+        showAuthMessage("error", "Mật khẩu phải có ít nhất 6 ký tự.");
+        return;
+      }
+      if (password !== confirmPass) {
+        showAuthMessage("error", "Mật khẩu nhập lại không khớp.");
+        return;
+      }
+      try {
+        await apiRequest("POST", "/api/auth/register", { fullName, email, password, phone: "", address: "" });
+        const user = toUiUser(await apiRequest("POST", "/api/auth/login", { email, password }));
+        goAfterLogin(user);
+      } catch (e) {
+        showAuthMessage("error", e.message);
+      }
+    }
+
+    tv2Ready.then(() => {
+      if (tv2State.user) {
+        showAuthMessage("success", `Bạn đang đăng nhập với tài khoản ${tv2State.user.email}.`);
+      }
+    });
+  </script>
+</body>
+</html>

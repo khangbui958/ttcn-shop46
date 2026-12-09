@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Thanh toán – Nhóm 46 Shop</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet" />
+  <link href="/css/style.css" rel="stylesheet" />
+</head>
+<body class="buyer-body">
+  <header class="shop-header">
+    <div class="shop-header-top">
+      <div class="shop-header-top-inner">
+        <span>Nhóm 46 – Giao diện người mua</span>
+        <div class="shop-top-links">
+          <a class="shop-top-link" href="/">Trang chủ</a>
+          <a class="shop-top-link" href="/search/image">Tìm bằng ảnh</a>
+          <a class="shop-top-link" href="/user/profile">Hồ sơ</a>
+          <a class="shop-top-link" href="/login">Đăng nhập</a>
+          <a class="shop-top-link" href="/admin/products">Quản trị</a>
+        </div>
+      </div>
+    </div>
+
+    <div class="shop-header-main">
+      <a class="shop-brand-logo" href="/">NHÓM 46 SHOP</a>
+
+      <form class="shop-search-form" onsubmit="onCheckoutSearchSubmit(event)">
+        <input
+          id="topSearchInput"
+          type="search"
+          class="shop-search-input"
+          placeholder="Tìm sản phẩm hoặc mã loại (vd: t_shirt, pants, shirt)..."
+        />
+        <button type="submit" class="shop-search-btn">Tìm kiếm</button>
+      </form>
+
+      <a class="shop-cart-link" href="/cart">
+        Giỏ hàng (<span data-cart-count>0</span>)
+      </a>
+    </div>
+  </header>
+
+  <main class="container py-4">
+    <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
+      <h1 class="h5 fw-bold text-dark mb-0">Xác nhận đơn hàng</h1>
+      <a href="/cart" class="btn btn-sm btn-outline-primary">&larr; Quay lại giỏ hàng</a>
+    </div>
+
+    <div id="checkoutAlertBox"></div>
+
+    <div class="row g-4 align-items-start">
+      <div class="col-lg-7">
+        <section class="shop-section-card">
+          <h2 class="shop-section-title">Thông tin giao hàng</h2>
+          <form id="checkoutForm" onsubmit="onSubmitCheckoutOrder(event)">
+            <div class="mb-3">
+              <label for="receiverNameInput" class="form-label small fw-semibold">Họ và tên người nhận</label>
+              <input id="receiverNameInput" type="text" class="form-control form-control-sm" placeholder="Nhập họ tên..." required />
+            </div>
+
+            <div class="row g-2 mb-3">
+              <div class="col-sm-6">
+                <label for="receiverPhoneInput" class="form-label small fw-semibold">Số điện thoại</label>
+                <input id="receiverPhoneInput" type="tel" class="form-control form-control-sm" placeholder="09xxxxxxxx" required />
+              </div>
+
+              <div class="col-sm-6">
+                <label for="paymentMethodSelect" class="form-label small fw-semibold">Phương thức thanh toán</label>
+                <select id="paymentMethodSelect" class="form-select form-select-sm">
+                  <option value="COD">Thanh toán khi nhận hàng (COD)</option>
+                  <option value="BANK_TRANSFER">Chuyển khoản ngân hàng</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="mb-3">
+              <label for="receiverAddressInput" class="form-label small fw-semibold">Địa chỉ nhận hàng</label>
+              <textarea id="receiverAddressInput" rows="2" class="form-control form-control-sm" placeholder="Số nhà, đường, phường/xã, tỉnh/thành..." required></textarea>
+            </div>
+
+            <div class="mb-3">
+              <label for="orderNoteInput" class="form-label small fw-semibold">Ghi chú đơn hàng</label>
+              <input id="orderNoteInput" type="text" class="form-control form-control-sm" placeholder="Ghi chú thêm nếu có..." />
+            </div>
+
+            <button type="submit" class="btn btn-primary fw-semibold">Hoàn tất đặt hàng</button>
+          </form>
+        </section>
+      </div>
+
+      <div class="col-lg-5">
+        <section class="shop-section-card">
+          <h2 class="shop-section-title">Sản phẩm đã chọn</h2>
+          <div id="checkoutItemsList" class="mb-3"></div>
+          <div class="d-flex justify-content-between small text-secondary mb-2">
+            <span>Tổng số lượng:</span>
+            <strong id="checkoutTotalQty" class="text-dark">0</strong>
+          </div>
+          <div class="d-flex justify-content-between align-items-center border-top pt-3">
+            <span class="fw-semibold">Tổng thanh toán:</span>
+            <strong id="checkoutTotalAmount" class="product-card-price fs-5">0 đ</strong>
+          </div>
+        </section>
+      </div>
+    </div>
+  </main>
+
+  <footer class="shop-footer">
+    <div class="shop-footer-inner">
+      <div>
+        <strong class="text-dark d-block mb-1">Nhóm 46 Shop</strong>
+        <span>Hỗ trợ tìm kiếm &amp; gợi ý trang phục.</span>
+      </div>
+      <div>
+        <strong class="text-dark d-block mb-1">Quy định ảnh tải lên</strong>
+        <span>Định dạng: JPG, PNG, WEBP · Dung lượng tối đa: 5MB.</span>
+      </div>
+    </div>
+  </footer>
+  <script src="/js/site.js"></script>
+  <script>
+    function showCheckoutMessage(type, text) {
+      showAlertIn("checkoutAlertBox", type, text);
+    }
+
+    function renderCheckoutSummary() {
+      const cart = loadCart();
+      const listEl = document.getElementById("checkoutItemsList");
+      const qtyEl = document.getElementById("checkoutTotalQty");
+      const amountEl = document.getElementById("checkoutTotalAmount");
+      const totalQty = cart.reduce((sum, item) => sum + item.quantity, 0);
+      const totalAmount = cart.reduce((sum, item) => sum + item.price * item.quantity, 0);
+      qtyEl.textContent = String(totalQty);
+      amountEl.textContent = formatCurrencyVnd(totalAmount);
+
+      if (cart.length === 0) {
+        listEl.innerHTML = `<div class="text-secondary small">Giỏ hàng đang trống. Bạn có thể quay lại trang chủ để chọn sản phẩm.</div>`;
+        return;
+      }
+      listEl.innerHTML = cart
+        .map(
+          (item) => `
+            <div class="d-flex justify-content-between align-items-center small border-bottom pb-2 mb-2">
+              <div>
+                <div class="fw-semibold text-dark">${escapeSiteHtml(item.productName)}</div>
+                <div class="text-secondary">SL: ${item.quantity} &times; ${formatCurrencyVnd(item.price)}</div>
+              </div>
+              <strong class="text-dark">${formatCurrencyVnd(item.price * item.quantity)}</strong>
+            </div>`
+        )
+        .join("");
+    }
+
+    async function onSubmitCheckoutOrder(event) {
+      event.preventDefault();
+      if (!tv2State.user) {
+        showCheckoutMessage("error", "Vui lòng đăng nhập trước khi đặt hàng.");
+        return;
+      }
+      if (loadCart().length === 0) {
+        showCheckoutMessage("error", "Giỏ hàng hiện đang trống, không thể tạo đơn hàng.");
+        return;
+      }
+      const payload = {
+        receiverName: document.getElementById("receiverNameInput").value.trim(),
+        phone: document.getElementById("receiverPhoneInput").value.trim(),
+        shippingAddress: document.getElementById("receiverAddressInput").value.trim(),
+        paymentMethod: document.getElementById("paymentMethodSelect").value,
+        note: document.getElementById("orderNoteInput").value.trim()
+      };
+      const btn = event.target.querySelector('button[type="submit"]');
+      if (btn) btn.disabled = true;
+      try {
+        const order = await apiRequest("POST", "/api/orders", payload);
+        applyCart({ items: [] });
+        window.location.href = `/user/order-detail?orderId=${encodeURIComponent(order.id)}`;
+      } catch (e) {
+        showCheckoutMessage("error", e.message);
+        if (btn) btn.disabled = false;
+      }
+    }
+
+    tv2Ready.then(() => {
+      const u = tv2State.user;
+      if (!u) {
+        showCheckoutMessage("error", "Bạn cần đăng nhập để đặt hàng. Hãy vào trang Đăng nhập rồi quay lại.");
+      } else {
+        document.getElementById("receiverNameInput").value = u.fullName || "";
+        document.getElementById("receiverPhoneInput").value = u.phone || "";
+        document.getElementById("receiverAddressInput").value = u.address || "";
+      }
+      renderCheckoutSummary();
+    });
+  </script>
+</body>
+</html>

@@ -1,0 +1,12 @@
+@"
+target/
+**/target/
+venv/
+**/venv/
+__pycache__/
+**/__pycache__/
+*.pyc
+**/application-local.properties
+.env
+**/.env
+"@ | Out-File -Encoding utf8 .gitignore

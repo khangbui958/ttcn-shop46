@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Quản lý đơn hàng – Quản trị Nhóm 46</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet" />
+  <link href="/css/style.css" rel="stylesheet" />
+</head>
+<body class="admin-body">
+  <header class="admin-top-bar">
+    <div class="d-flex align-items-center gap-2 flex-wrap">
+      <span class="admin-role-badge">Quản trị viên</span>
+      <strong>NHÓM 46 – QUẢN LÝ ĐƠN HÀNG</strong>
+    </div>
+    <nav class="d-flex align-items-center gap-3 flex-wrap">
+      <a class="text-white text-decoration-none small" href="/admin/products">Quản lý sản phẩm</a>
+      <a class="text-white text-decoration-none small fw-bold text-decoration-underline" href="/admin/orders">Quản lý đơn hàng</a>
+      <a class="text-info text-decoration-none small" href="/">Về trang người mua</a>
+    </nav>
+  </header>
+
+  <main class="container-fluid py-4 px-lg-4">
+    <div id="adminOrdersAlertBox"></div>
+
+    <div class="row g-3 mb-4">
+      <div class="col-sm-4">
+        <section class="admin-card-box">
+          <div class="small text-secondary">Tổng số đơn hàng</div>
+          <div id="adminTotalOrdersCount" class="h4 fw-bold text-dark mb-0 mt-1">0</div>
+        </section>
+      </div>
+      <div class="col-sm-4">
+        <section class="admin-card-box">
+          <div class="small text-secondary">Tổng giá trị đơn (trừ đơn hủy)</div>
+          <div id="adminTotalOrdersAmount" class="h4 fw-bold text-primary mb-0 mt-1">0 đ</div>
+        </section>
+      </div>
+      <div class="col-sm-4">
+        <section class="admin-card-box">
+          <div class="small text-secondary">Đơn chờ xác nhận</div>
+          <div id="adminPendingOrdersCount" class="h4 fw-bold text-dark mb-0 mt-1">0</div>
+        </section>
+      </div>
+    </div>
+
+    <div class="row g-4 align-items-start">
+      <div class="col-lg-8">
+        <section class="admin-card-box">
+          <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 pb-2 mb-3 border-bottom">
+            <h1 class="h6 fw-bold text-dark mb-0">Danh sách đơn hàng</h1>
+            <div class="d-flex flex-wrap gap-2">
+              <input
+                id="orderKeywordInput"
+                type="search"
+                class="form-control form-control-sm"
+                style="width: 190px;"
+                placeholder="Tìm mã đơn, tên, SĐT..."
+                oninput="renderAdminOrders()"
+              />
+              <select id="orderStatusFilter" class="form-select form-select-sm" style="width: 165px;" onchange="renderAdminOrders()">
+                <option value="">Tất cả trạng thái</option>
+                <option value="PENDING">PENDING</option>
+                <option value="CONFIRMED">CONFIRMED</option>
+                <option value="SHIPPED">SHIPPED</option>
+                <option value="COMPLETED">COMPLETED</option>
+                <option value="CANCELLED">CANCELLED</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="table-responsive">
+            <table class="table table-hover align-middle small mb-0">
+              <thead class="table-light">
+                <tr>
+                  <th>Mã đơn</th>
+                  <th>Người nhận</th>
+                  <th>Thời gian</th>
+                  <th>Tổng tiền</th>
+                  <th>Trạng thái</th>
+                  <th>Thao tác</th>
+                </tr>
+              </thead>
+              <tbody id="adminOrdersTbody"></tbody>
+            </table>
+          </div>
+        </section>
+      </div>
+
+      <div class="col-lg-4">
+        <section class="admin-card-box">
+          <h2 class="h6 fw-bold text-dark pb-2 mb-3 border-bottom">Chi tiết đơn hàng</h2>
+          <div id="adminOrderDetailBox" class="small text-secondary">
+            Chọn một đơn hàng trong bảng để xem danh sách sản phẩm và địa chỉ giao hàng.
+          </div>
+        </section>
+      </div>
+    </div>
+  </main>
+  <script src="/js/site.js"></script>
+  <script>
+    let allOrders = [];
+    let selectedOrderId = null;
+
+    function showAdminOrdersMessage(type, text) {
+      showAlertIn("adminOrdersAlertBox", type, text);
+    }
+
+    function updateOrderSummaryCards(orders) {
+      const pending = orders.filter((o) => o.status === "PENDING").length;
+      const total = orders.filter((o) => o.status !== "CANCELLED").reduce((sum, o) => sum + o.totalAmount, 0);
+      document.getElementById("adminTotalOrdersCount").textContent = String(orders.length);
+      document.getElementById("adminPendingOrdersCount").textContent = String(pending);
+      document.getElementById("adminTotalOrdersAmount").textContent = formatCurrencyVnd(total);
+    }
+
+    async function onChangeOrderStatus(orderId, nextStatus) {
+      try {
+        const updated = toUiOrder(
+          await apiRequest("PUT", `/api/admin/orders/${orderId}/status`, { status: tv2StatusUiToApi[nextStatus] })
+        );
+        allOrders = allOrders.map((o) => (String(o.orderId) === String(orderId) ? updated : o));
+        renderAdminOrders();
+        if (String(selectedOrderId) === String(orderId)) renderOrderDetail(orderId);
+        showAdminOrdersMessage("success", `Đã cập nhật trạng thái đơn #${orderId} thành ${nextStatus}.`);
+      } catch (e) {
+        showAdminOrdersMessage("error", e.message);
+        renderAdminOrders(); // trả select về trạng thái thật
+      }
+    }
+
+    function renderOrderDetail(orderId) {
+      selectedOrderId = orderId;
+      const t = allOrders.find((o) => String(o.orderId) === String(orderId));
+      const box = document.getElementById("adminOrderDetailBox");
+      if (!t) {
+        box.textContent = "Không tìm thấy thông tin đơn hàng.";
+        return;
+      }
+      const itemsHtml = t.items
+        .map(
+          (item) => `
+          <div class="d-flex justify-content-between align-items-center border-bottom py-2">
+            <div>
+              <div class="fw-semibold text-dark">${escapeSiteHtml(item.productName)}</div>
+              <div class="text-secondary">Mã loại: <code>${escapeSiteHtml(item.categoryCode || "n/a")}</code> · SL: ${item.quantity}</div>
+            </div>
+            <strong class="text-dark">${formatCurrencyVnd(item.price * item.quantity)}</strong>
+          </div>`
+        )
+        .join("");
+      box.innerHTML = `
+        <div class="mb-2"><strong class="text-dark">Mã đơn:</strong> #${escapeSiteHtml(t.orderId)}</div>
+        <div class="mb-2"><strong class="text-dark">Khách:</strong> ${escapeSiteHtml(t.customerEmail || "n/a")}</div>
+        <div class="mb-2"><strong class="text-dark">Trạng thái:</strong> <span class="badge text-bg-light border">${escapeSiteHtml(t.status)}</span></div>
+        <div class="mb-2"><strong class="text-dark">Người nhận:</strong> ${escapeSiteHtml(t.receiverName || "n/a")} (${escapeSiteHtml(t.receiverPhone || "n/a")})</div>
+        <div class="mb-2"><strong class="text-dark">Địa chỉ:</strong> ${escapeSiteHtml(t.receiverAddress || "n/a")}</div>
+        <div class="mb-3"><strong class="text-dark">Thanh toán:</strong> ${escapeSiteHtml(t.paymentMethod)}${t.note ? ` · Ghi chú: ${escapeSiteHtml(t.note)}` : ""}</div>
+        <div class="fw-semibold text-dark mb-1">Danh sách mặt hàng:</div>
+        <div class="mb-3">${itemsHtml || '<div class="text-secondary">Không có dữ liệu mặt hàng.</div>'}</div>
+        <div class="d-flex justify-content-between pt-2 border-top">
+          <span class="fw-semibold text-dark">Tổng cộng:</span>
+          <strong class="product-card-price">${formatCurrencyVnd(t.totalAmount)}</strong>
+        </div>`;
+    }
+
+    function renderAdminOrders() {
+      updateOrderSummaryCards(allOrders);
+      const kw = (document.getElementById("orderKeywordInput").value || "").trim().toLowerCase();
+      const st = document.getElementById("orderStatusFilter").value;
+      const filtered = allOrders.filter((o) => {
+        const okStatus = !st || o.status === st;
+        const okKw =
+          !kw ||
+          String(o.orderId).toLowerCase().includes(kw) ||
+          o.receiverName.toLowerCase().includes(kw) ||
+          o.receiverPhone.toLowerCase().includes(kw);
+        return okStatus && okKw;
+      });
+      const tbody = document.getElementById("adminOrdersTbody");
+      if (filtered.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="6" class="text-center text-secondary py-4">Chưa có đơn hàng nào phù hợp.</td></tr>`;
+        return;
+      }
+      const statuses = ["PENDING", "CONFIRMED", "SHIPPED", "COMPLETED", "CANCELLED"];
+      tbody.innerHTML = filtered
+        .map(
+          (o) => `
+          <tr>
+            <td class="fw-semibold">#${escapeSiteHtml(o.orderId)}</td>
+            <td>
+              <div class="fw-semibold">${escapeSiteHtml(o.receiverName || "n/a")}</div>
+              <div class="text-secondary">${escapeSiteHtml(o.receiverPhone)}</div>
+            </td>
+            <td>${escapeSiteHtml(o.createdAt)}</td>
+            <td class="fw-semibold">${formatCurrencyVnd(o.totalAmount)}</td>
+            <td>
+              <select class="form-select form-select-sm" style="width: 140px;"
+                onchange="onChangeOrderStatus(${Number(o.orderId)}, this.value)">
+                ${statuses.map((s) => `<option value="${s}" ${o.status === s ? "selected" : ""}>${s}</option>`).join("")}
+              </select>
+            </td>
+            <td>
+              <button type="button" class="btn btn-sm btn-outline-primary" onclick="renderOrderDetail(${Number(o.orderId)})">Xem</button>
+            </td>
+          </tr>`
+        )
+        .join("");
+    }
+
+    tv2Ready.then(async () => {
+      if (!isTv2AdminUser()) return; // site.js đã chuyển hướng về trang đăng nhập
+      try {
+        allOrders = (await apiRequest("GET", "/api/admin/orders")).map(toUiOrder);
+      } catch (e) {
+        showAdminOrdersMessage("error", e.message);
+      }
+      renderAdminOrders();
+    });
+  </script>
+</body>
+</html>

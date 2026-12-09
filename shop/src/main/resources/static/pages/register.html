@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Đăng ký tài khoản – Nhóm 46 Shop</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet" />
+  <link href="/css/style.css" rel="stylesheet" />
+</head>
+<body class="buyer-body">
+  <header class="shop-header">
+    <div class="shop-header-top">
+      <div class="shop-header-top-inner">
+        <span>Nhóm 46 – Giao diện người mua</span>
+        <div class="shop-top-links">
+          <a class="shop-top-link" href="/">Trang chủ</a>
+          <a class="shop-top-link" href="/search/image">Tìm bằng ảnh</a>
+          <a class="shop-top-link" href="/user/profile">Hồ sơ</a>
+          <a class="shop-top-link" href="/login">Đăng nhập</a>
+          <a class="shop-top-link" href="/admin/products">Quản trị</a>
+        </div>
+      </div>
+    </div>
+
+    <div class="shop-header-main">
+      <a class="shop-brand-logo" href="/">NHÓM 46 SHOP</a>
+
+      <form class="shop-search-form" action="/search" method="get">
+        <input
+          id="topSearchInput"
+          name="q"
+          type="search"
+          class="shop-search-input"
+          placeholder="Tìm sản phẩm hoặc mã loại (vd: t_shirt, pants, shirt)..."
+        />
+        <button type="submit" class="shop-search-btn">Tìm kiếm</button>
+      </form>
+
+      <a class="shop-cart-link" href="/cart">
+        Giỏ hàng (<span data-cart-count>0</span>)
+      </a>
+    </div>
+  </header>
+
+  <main class="container py-4">
+    <div class="row justify-content-center">
+      <div class="col-md-7 col-lg-5">
+        <section class="shop-section-card">
+          <h1 class="h5 fw-bold text-dark mb-1">Đăng ký tài khoản</h1>
+          <p class="small text-secondary mb-3">
+            Tạo tài khoản người mua để lưu giỏ hàng, đặt hàng và xem lại lịch sử đơn hàng.
+          </p>
+
+          <div id="registerAlertBox"></div>
+
+          <form id="registerForm" method="post" onsubmit="onRegisterSubmit(event)" novalidate>
+            <div class="mb-3">
+              <label for="fullNameInput" class="form-label small fw-semibold">Họ và tên</label>
+              <input
+                id="fullNameInput"
+                name="fullName"
+                type="text"
+                class="form-control form-control-sm"
+                placeholder="Ví dụ: Nguyễn Văn A"
+                required
+              />
+            </div>
+
+            <div class="mb-3">
+              <label for="emailInput" class="form-label small fw-semibold">Email</label>
+              <input
+                id="emailInput"
+                name="email"
+                type="email"
+                class="form-control form-control-sm"
+                placeholder="nguoimua@example.com"
+                required
+              />
+            </div>
+
+            <div class="mb-3">
+              <label for="phoneInput" class="form-label small fw-semibold">Số điện thoại</label>
+              <input
+                id="phoneInput"
+                name="phone"
+                type="tel"
+                class="form-control form-control-sm"
+                placeholder="0901234567"
+              />
+            </div>
+
+            <div class="mb-3">
+              <label for="passwordInput" class="form-label small fw-semibold">Mật khẩu (tối thiểu 6 ký tự)</label>
+              <input
+                id="passwordInput"
+                name="password"
+                type="password"
+                class="form-control form-control-sm"
+                placeholder="Nhập mật khẩu"
+                required
+              />
+            </div>
+
+            <div class="mb-3">
+              <label for="confirmPasswordInput" class="form-label small fw-semibold">Nhập lại mật khẩu</label>
+              <input
+                id="confirmPasswordInput"
+                name="confirmPassword"
+                type="password"
+                class="form-control form-control-sm"
+                placeholder="Xác nhận mật khẩu"
+                required
+              />
+            </div>
+
+            <div class="form-check mb-3">
+              <input id="agreeTermsCheck" type="checkbox" class="form-check-input" required />
+              <label for="agreeTermsCheck" class="form-check-label small text-secondary">
+                Tôi đồng ý với các điều khoản và quy định của Nhóm 46.
+              </label>
+            </div>
+
+            <button type="submit" class="btn btn-primary btn-sm w-100 fw-semibold py-2">
+              Đăng ký
+            </button>
+          </form>
+
+          <hr class="my-3" />
+
+          <div class="d-flex justify-content-between align-items-center small">
+            <span class="text-secondary">Đã có tài khoản?</span>
+            <a href="/login" class="fw-semibold text-decoration-none">Đăng nhập ngay</a>
+          </div>
+        </section>
+      </div>
+    </div>
+  </main>
+
+  <footer class="shop-footer">
+    <div class="shop-footer-inner">
+      <div>
+        <strong class="text-dark d-block mb-1">Nhóm 46 Shop</strong>
+        <span>Hỗ trợ tìm kiếm &amp; gợi ý trang phục.</span>
+      </div>
+      <div>
+        <strong class="text-dark d-block mb-1">Quy định ảnh tải lên</strong>
+        <span>Định dạng: JPG, PNG, WEBP · Dung lượng tối đa: 5MB.</span>
+      </div>
+    </div>
+  </footer>
+  <script src="/js/site.js"></script>
+  <script>
+    function showRegisterAlert(type, message) {
+      showAlertIn("registerAlertBox", type, message);
+    }
+
+    async function onRegisterSubmit(event) {
+      event.preventDefault();
+      const fullName = document.getElementById("fullNameInput").value.trim();
+      const email = document.getElementById("emailInput").value.trim().toLowerCase();
+      const phone = document.getElementById("phoneInput").value.trim();
+      const password = document.getElementById("passwordInput").value;
+      const confirmPassword = document.getElementById("confirmPasswordInput").value;
+      const agreed = document.getElementById("agreeTermsCheck").checked;
+
+      if (!fullName) return showRegisterAlert("error", "Vui lòng nhập họ và tên.");
+      if (!email || !email.includes("@")) return showRegisterAlert("error", "Vui lòng nhập địa chỉ email hợp lệ.");
+      if (password.length < 6) return showRegisterAlert("error", "Mật khẩu phải có ít nhất 6 ký tự.");
+      if (password !== confirmPassword) return showRegisterAlert("error", "Mật khẩu nhập lại không khớp.");
+      if (!agreed) return showRegisterAlert("error", "Vui lòng xác nhận đồng ý quy định trước khi đăng ký.");
+
+      try {
+        await apiRequest("POST", "/api/auth/register", { fullName, email, password, phone, address: "" });
+        await apiRequest("POST", "/api/auth/login", { email, password });
+        showRegisterAlert("success", `Đăng ký thành công tài khoản cho ${fullName}. Đang chuyển sang hồ sơ...`);
+        setTimeout(() => {
+          window.location.href = "/user/profile";
+        }, 700);
+      } catch (e) {
+        showRegisterAlert("error", e.message);
+      }
+    }
+  </script>
+</body>
+</html>

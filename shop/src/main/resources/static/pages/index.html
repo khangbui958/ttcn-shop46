@@ -1,0 +1,249 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Trang chủ – Nhóm 46 Shop</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet" />
+  <link href="/css/style.css" rel="stylesheet" />
+</head>
+<body class="buyer-body">
+  <header class="shop-header">
+    <div class="shop-header-top">
+      <div class="shop-header-top-inner">
+        <span>Nhóm 46 – Giao diện người mua</span>
+        <div class="shop-top-links">
+          <a class="shop-top-link fw-bold text-decoration-underline" href="/">Trang chủ</a>
+          <a class="shop-top-link" href="/search/image">Tìm bằng ảnh</a>
+          <a class="shop-top-link" href="/user/profile">Hồ sơ</a>
+          <a class="shop-top-link" href="/login">Đăng nhập</a>
+          <a class="shop-top-link" href="/admin/products">Quản trị</a>
+        </div>
+      </div>
+    </div>
+
+    <div class="shop-header-main">
+      <a class="shop-brand-logo" href="/">NHÓM 46 SHOP</a>
+
+      <form class="shop-search-form" onsubmit="onHomeHeaderSearchSubmit(event)">
+        <input
+          id="topSearchInput"
+          type="search"
+          class="shop-search-input"
+          placeholder="Tìm sản phẩm hoặc mã loại (vd: t_shirt, pants, shirt)..."
+        />
+        <button type="submit" class="shop-search-btn">Tìm kiếm</button>
+      </form>
+
+      <a class="shop-cart-link" href="/cart">
+        Giỏ hàng (<span data-cart-count>0</span>)
+      </a>
+    </div>
+  </header>
+
+  <main class="container py-4">
+    <div id="homeAlertBox"></div>
+
+    <section class="shop-section-card">
+      <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 pb-2 mb-3 border-bottom">
+        <div>
+          <h1 class="h5 fw-bold text-dark mb-1">Danh mục thời trang &amp; gợi ý sản phẩm</h1>
+          <p id="homeCatalogSummary" class="small text-secondary mb-0">Đang tải danh sách sản phẩm...</p>
+        </div>
+        <div class="d-flex flex-wrap gap-2">
+          <a href="/search/image" class="btn btn-sm btn-primary fw-semibold">
+            Tìm kiếm bằng hình ảnh
+          </a>
+          <a href="/search" class="btn btn-sm btn-outline-primary">
+            Trang lọc nâng cao
+          </a>
+        </div>
+      </div>
+
+      <div class="row g-2 align-items-end">
+        <div class="col-md-4">
+          <label for="homeKeywordInput" class="form-label small fw-semibold">Từ khóa tìm kiếm</label>
+          <input
+            id="homeKeywordInput"
+            type="search"
+            class="form-control form-control-sm"
+            placeholder="Nhập tên áo, quần, váy, màu sắc..."
+            oninput="renderHomeCatalog()"
+          />
+        </div>
+
+        <div class="col-md-3">
+          <label for="homeCategorySelect" class="form-label small fw-semibold">Loại trang phục</label>
+          <select id="homeCategorySelect" class="form-select form-select-sm" onchange="renderHomeCatalog()">
+            <option value="">Tất cả loại</option>
+            <option value="t_shirt">t_shirt – Áo thun</option>
+            <option value="pants">pants – Quần dài</option>
+            <option value="shirt">shirt – Áo sơ mi</option>
+            <option value="jacket">jacket – Áo khoác</option>
+            <option value="dress">dress – Váy liền/đầm</option>
+            <option value="top">top – Áo kiểu khác</option>
+            <option value="hoodie">hoodie – Áo hoodie</option>
+            <option value="shorts">shorts – Quần short</option>
+            <option value="sweater">sweater – Áo len</option>
+            <option value="skirt">skirt – Chân váy</option>
+            <option value="bag">bag – Túi</option>
+            <option value="cardigan">cardigan – Áo cardigan</option>
+            <option value="hat">hat – Mũ</option>
+            <option value="vest">vest – Áo vest/ghi-lê</option>
+            <option value="scarf">scarf – Khăn</option>
+          </select>
+        </div>
+
+        <div class="col-md-3">
+          <label for="homeColorSelect" class="form-label small fw-semibold">Màu chủ đạo</label>
+          <select id="homeColorSelect" class="form-select form-select-sm" onchange="renderHomeCatalog()">
+            <option value="">Tất cả màu</option>
+            <option value="white">white</option>
+            <option value="black">black</option>
+            <option value="gray">gray</option>
+            <option value="red">red</option>
+            <option value="yellow">yellow</option>
+            <option value="green">green</option>
+            <option value="blue">blue</option>
+            <option value="purple">purple</option>
+            <option value="pink">pink</option>
+            <option value="brown">brown</option>
+            <option value="beige">beige</option>
+          </select>
+        </div>
+
+        <div class="col-md-2">
+          <button type="button" class="btn btn-sm btn-outline-secondary w-100" onclick="onResetHomeFilters()">
+            Đặt lại
+          </button>
+        </div>
+      </div>
+
+      <div class="d-flex flex-wrap gap-2 mt-3 pt-3 border-top">
+        <button type="button" class="btn btn-sm btn-outline-primary" onclick="onQuickCategoryFilter('')">Tất cả</button>
+        <button type="button" class="btn btn-sm btn-outline-primary" onclick="onQuickCategoryFilter('t_shirt')">Áo thun (t_shirt)</button>
+        <button type="button" class="btn btn-sm btn-outline-primary" onclick="onQuickCategoryFilter('shirt')">Áo sơ mi (shirt)</button>
+        <button type="button" class="btn btn-sm btn-outline-primary" onclick="onQuickCategoryFilter('pants')">Quần dài (pants)</button>
+        <button type="button" class="btn btn-sm btn-outline-primary" onclick="onQuickCategoryFilter('jacket')">Áo khoác (jacket)</button>
+        <button type="button" class="btn btn-sm btn-outline-primary" onclick="onQuickCategoryFilter('dress')">Váy / Đầm (dress)</button>
+      </div>
+    </section>
+
+    <section class="shop-section-card">
+      <h2 class="shop-section-title">Sản phẩm nổi bật</h2>
+      <div id="homeProductsGrid" class="product-list-grid"></div>
+    </section>
+  </main>
+
+  <footer class="shop-footer">
+    <div class="shop-footer-inner">
+      <div>
+        <strong class="text-dark d-block mb-1">Nhóm 46 Shop</strong>
+        <span>Hỗ trợ tìm kiếm &amp; gợi ý trang phục.</span>
+      </div>
+      <div>
+        <strong class="text-dark d-block mb-1">Quy định ảnh tải lên</strong>
+        <span>Định dạng: JPG, PNG, WEBP · Dung lượng tối đa: 5MB.</span>
+      </div>
+    </div>
+  </footer>
+  <script src="/js/site.js"></script>
+  <script>
+    function onHomeHeaderSearchSubmit(event) {
+      event.preventDefault();
+      const topInput = document.getElementById("topSearchInput");
+      const kwInput = document.getElementById("homeKeywordInput");
+      const q = topInput ? topInput.value.trim() : "";
+      if (kwInput) kwInput.value = q;
+      renderHomeCatalog();
+    }
+
+    function onQuickCategoryFilter(categoryCode) {
+      const selectEl = document.getElementById("homeCategorySelect");
+      if (selectEl) selectEl.value = categoryCode;
+      renderHomeCatalog();
+    }
+
+    function onResetHomeFilters() {
+      document.getElementById("homeKeywordInput").value = "";
+      document.getElementById("homeCategorySelect").value = "";
+      document.getElementById("homeColorSelect").value = "";
+      const topInput = document.getElementById("topSearchInput");
+      if (topInput) topInput.value = "";
+      renderHomeCatalog();
+    }
+
+    function renderHomeCatalog() {
+      const gridEl = document.getElementById("homeProductsGrid");
+      const summaryEl = document.getElementById("homeCatalogSummary");
+      if (!gridEl || !summaryEl) return;
+
+      if (typeof loadProducts !== "function" || typeof buildProductCardHtml !== "function") {
+        gridEl.innerHTML = `<div class="ui-alert-banner is-error w-100">Chưa tải được dữ liệu sản phẩm (site.js).</div>`;
+        return;
+      }
+
+      const kw = (document.getElementById("homeKeywordInput").value || "").trim().toLowerCase();
+      const cat = document.getElementById("homeCategorySelect").value;
+      const color = document.getElementById("homeColorSelect").value;
+
+      const topInput = document.getElementById("topSearchInput");
+      if (topInput && topInput.value !== kw && document.activeElement !== topInput) {
+        topInput.value = kw;
+      }
+
+      const filtered = loadProducts()
+        .filter((p) => p && p.status !== "HIDDEN")
+        .filter((p) => {
+          const okCat = !cat || p.categoryCode === cat;
+          const okColor = !color || String(p.dominantColor || "").toLowerCase() === color.toLowerCase();
+          const catVi = typeof getCategoryViName === "function" ? getCategoryViName(p.categoryCode) : "";
+          const okKw =
+            !kw ||
+            String(p.productName || "").toLowerCase().includes(kw) ||
+            String(p.categoryCode || "").toLowerCase().includes(kw) ||
+            String(catVi).toLowerCase().includes(kw) ||
+            String(p.dominantColor || "").toLowerCase().includes(kw) ||
+            String(p.description || "").toLowerCase().includes(kw);
+          return okCat && okColor && okKw;
+        });
+
+      summaryEl.textContent = `Hiển thị ${filtered.length} sản phẩm${kw ? ` cho từ khóa "${kw}"` : ""}${cat ? ` · loại: ${cat}` : ""}${color ? ` · màu: ${color}` : ""}.`;
+
+      if (filtered.length === 0) {
+        gridEl.innerHTML = `
+          <div class="ui-alert-banner is-error w-100">
+            Không tìm thấy sản phẩm phù hợp với bộ lọc hiện tại.
+          </div>
+        `;
+        return;
+      }
+
+      gridEl.innerHTML = filtered
+        .map((p) => buildProductCardHtml(p, "/product-detail"))
+        .join("");
+    }
+
+    tv2Ready.then(() => {
+      const params = new URLSearchParams(window.location.search);
+      const q = params.get("q") || "";
+      const cat = params.get("category") || "";
+      const color = params.get("color") || "";
+
+      if (q) {
+        document.getElementById("homeKeywordInput").value = q;
+        const topInput = document.getElementById("topSearchInput");
+        if (topInput) topInput.value = q;
+      }
+      if (cat) {
+        document.getElementById("homeCategorySelect").value = cat;
+      }
+      if (color) {
+        document.getElementById("homeColorSelect").value = color;
+      }
+
+      renderHomeCatalog();
+    });
+  </script>
+</body>
+</html>
